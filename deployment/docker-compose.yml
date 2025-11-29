@@ -1,0 +1,68 @@
+x-anchors:
+  - &common
+    restart: unless-stopped
+
+services:
+  db:
+    <<: *common
+    image: mysql:8.0
+    environment:
+        MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+        MYSQL_DATABASE: ${MYSQL_DATABASE}
+        MYSQL_USER: ${MYSQL_USER}
+        MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+        - mysql_data:/var/lib/mysql
+    networks:
+        - backend
+    healthcheck:
+        test: ["CMD-SHELL", "mysqladmin ping -h localhost -u${MYSQL_USER} -p${MYSQL_PASSWORD} --silent"]
+        interval: 10s
+        timeout: 5s
+        retries: 10
+        start_period: 20s
+
+  frontend:
+    <<: *common
+    image: "${REGISTRY}/frontend:${TAG:-latest}"
+    build:
+      context: ../frontend
+    ports:
+      - "8080:8080"
+    volumes:
+      - ../frontend:/app
+    networks:
+      - backend
+
+  caddy:
+    image: caddy:2.8
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      CADDY_DOMAIN: ${CADDY_DOMAIN:-:80}
+      CADDY_EMAIL: ${CADDY_EMAIL:-admin@local}
+      UI_UPSTREAM: ui:8080
+      API_UPSTREAM: api:5000
+    volumes:
+      - ../caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - ui
+    #            - api
+    networks:
+      - backend
+      - web
+
+volumes:
+  mysql_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  backend:
+    driver: bridge
+  web:
+    driver: bridge

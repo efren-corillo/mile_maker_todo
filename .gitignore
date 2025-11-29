@@ -1,0 +1,19 @@
+.idea
+.vscode
+.code
+.env
+*.env
+.git
+.junie
+dist/
+tmp/
+/tmp
+# production
+/build
+# misc
+/.DS_Store
+*.pem
+frontend/dist
+frontend/node_modules
+backend/vendor
+backend/dist
